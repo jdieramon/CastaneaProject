@@ -1,0 +1,184 @@
+---
+title: "Castanea"
+output:
+  flexdashboard::flex_dashboard:
+    orientation: columns
+    vertical_layout: fill
+---
+
+```{r setup, include=FALSE}
+library(flexdashboard)
+library(ggplot2)
+library(dplyr)
+library(stringr)
+library(broom)
+library(IRanges)
+library(tibble)
+library(plotly)
+
+source("functions.R")
+```
+
+Genome
+======================================================
+
+Column {.tabset data-width=625}
+-----------------------------------------------------------------------
+
+```{r load downloaded NCBI data}
+castanea = read.delim("data/csativa_ncbi_dataset.tsv")
+```
+
+```{r preprocessing}
+
+castanea <- castanea %>%  
+  as_tibble() %>% 
+  dplyr::rename_with(tolower) %>% 
+  select(-c(transcripts.accession, locus.tag)) %>% 
+  select(chromosome, everything())
+
+chrsLength <- castanea %>%
+  group_by(chromosome) %>%
+  filter(end == max(end)) %>%
+  mutate(chrLength = end + 2000) %>%
+  select(chromosome, chrLength) %>%
+  distinct()
+
+mylevels <- castanea %>%
+  pull(chromosome) %>%
+  unique() %>%
+  str_sort(numeric = TRUE)
+```
+
+### Chart A
+
+```{r number of genes/proteins per chr}
+castanea %>%
+  filter(gene.type == "protein-coding") %>% 
+  count(chromosome) %>%
+  ggplot(aes(x = reorder(chromosome, n), y = n)) +
+  geom_col(alpha = 0.8, fill = "chocolate2") +
+  coord_flip() +
+  labs(x = "", y = "N. genes", title = "Encoding Genes per Chromosome") +
+  theme_light()
+```
+
+### Chart B
+
+```{r genes vs chrs length}
+castanea %>% 
+  count(chromosome) %>% 
+  filter(chromosome != "Pltd") %>% 
+  inner_join(chrsLength, by = "chromosome") %>% 
+  mutate(chr = factor(chromosome, levels = mylevels)) %>% 
+  ggplot(aes(x = chrLength/1e6, y = n, color = chr)) + 
+  geom_point(size = 3, alpha = 0.8) + 
+  labs(x = "Mbp", y = "N. proteins", 
+       title = expression(paste("Proteins",italic(" vs "),"chromosome length"))) +
+  theme_light() + 
+  theme(legend.position="bottom")
+
+```
+
+### Chart C
+
+```{r linear model}
+castanea %>% 
+  count(chromosome) %>%
+  inner_join(chrsLength, by = "chromosome") %>% 
+  filter(chromosome != "Pltd") %>% 
+  mutate(chr = factor(chromosome, levels = mylevels)) %>% 
+  ggplot(aes(x = chrLength/1e6, y = n, color = chromosome)) + 
+  geom_point(size = 3, alpha = 0.8) + 
+   geom_smooth(aes(group = 1),
+              method = "lm",
+              se = TRUE,
+              color = "red") + 
+  labs(x = "Mbp", y = "N. proteins", 
+       title = expression(paste("Proteins",italic(" vs "),"chromosome length"))) +
+  theme_light() + 
+  theme(legend.position="right")
+  
+```
+
+### Chart D
+
+```{r}
+byChr = readRDS(file = "results/byChr.rds")
+
+myplot <- byChr %>% 
+  mutate(chr = factor(chr, levels = mylevels)) %>% 
+  ggplot(aes(x = window/1000000, y = loci, color = chr)) + 
+  geom_point() +
+  facet_wrap(~chr, scales = "free_x") + 
+  labs(x = "N. genes", 
+       y = "length (Mb)", 
+       title = "Genes / 1Mb" , 
+       subtitle = "over chromosome length") +
+  theme(legend.position = "none") +
+  theme(axis.text=element_text(size=8),
+        axis.title.x = element_text(size = 8),
+        axis.title.y = element_text(size = 8))
+
+ggplotly(myplot)
+
+```
+
+### Annotation 
+
+<br>
+  
+The following analysis corresponds to the genome annotation of the reference genome ASM4071231v1 ([NCBI](https://www.ncbi.nlm.nih.gov/datasets/gene/GCF_040712315.1/).    
+
+**Summarize of features**
+```{r}
+castanea %>% count(gene.type, sort = T)
+```
+
+
+Non-coding genes per chr : 
+```{r}
+castanea %>% 
+  filter(gene.type != "protein-coding") %>% 
+  count(chromosome, gene.type, sort = T)
+```
+
+
+Column {data-width=375}
+-----------------------------------------------------------------------
+
+### Data
+
+```{r}
+ingenome <- byChr %>% summarize(mean = mean(loci)) %>% pull() %>% floor()
+```
+
+In *C. sativa*, the average number of genes every 1 Mb over the whole 
+genome is **`r ingenome`**.
+  
+<br>  
+  
+Distribution of genes every 1 Mb per chromosome : 
+```{r}
+byChr %>% 
+  group_by(chr) %>% 
+  summarize(n.genes = mean(loci)) %>% 
+  mutate(n.genes = floor(n.genes)) %>% 
+  arrange(desc(n.genes)) %>% 
+  knitr::kable(.)
+```
+
+[Home](../)  
+  
+research
+======================================================
+
+[Home](../)  
+  
+Collection of packages, scripts and data related to our research on *C. sativa* at Dept. Genetics - ETSIAM, University of Córdoba.   
+  
+  * Postigo-Luque R., Guijo-Rubio D., Martín MA, Castro P, Die JV (2026). [A centralized interactive tool for genomic data on heat shock protein 90 in Fagaceae species](https://link.springer.com/article/10.1186/s12864-026-12697-9). BMC Genomics, 27, 310 DOI: 10.1186/s12864-026-12697-9   
+    
+  * Pérez-Rial A, Castro P, Solla A, Martín MA, Die JV (2025) [Decoding drought tolerance from a genomic approach in *Castanea sativa* Mill](https://acsess.onlinelibrary.wiley.com/doi/full/10.1002/tpg2.70116). Plant Genome, 18(4): e70116.  
+
+

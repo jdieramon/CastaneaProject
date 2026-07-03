@@ -1,0 +1,26 @@
+{
+    "id": "5989C0A6",
+    "path": "~/Claude/Projects/Github page/CastaneaProject/wrangling.R",
+    "project_path": "wrangling.R",
+    "type": "r_source",
+    "hash": "0",
+    "contents": "",
+    "dirty": false,
+    "created": 1783069063772.0,
+    "source_on_save": false,
+    "relative_order": 3,
+    "properties": {
+        "source_window_id": "",
+        "Source": "Source",
+        "cursorPosition": "180,0",
+        "scrollLine": "161"
+    },
+    "folds": "",
+    "lastKnownWriteTime": 1783069073,
+    "encoding": "UTF-8",
+    "collab_server": "",
+    "source_window": "",
+    "last_content_update": 1783069073322,
+    "read_only": false,
+    "read_only_alternatives": []
+}
